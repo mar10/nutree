@@ -22,43 +22,47 @@ Clone nutree to a local folder and checkout the branch you want to work on::
     $ git checkout my_branch
 
 
-Work in a Virtual Environment
------------------------------
+Set up the Environment
+----------------------
 
-Install Python
-^^^^^^^^^^^^^^
-We need `Python 3 <https://www.python.org/downloads/>`_,
-and `pipenv <https://github.com/kennethreitz/pipenv>`_ on our system.
+We use `uv <https://docs.astral.sh/uv/>`_ to manage Python versions and
+dependencies, and `tox <https://tox.wiki/>`_ (with ``tox-uv``) to run the
+test matrix.
+If you want to run tests on *all* supported Python versions, install them,
+e.g. with ``uv python install 3.10 3.11 3.12 3.13 3.14 3.15``.
 
-If you want to run tests on *all* supported platforms, install all Python 
-versions in parallel.
-
-Create and Activate the Virtual Environment
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Install dependencies for debugging::
+Create the virtual environment (``.venv``) with all development dependencies::
 
     $ cd /path/to/nutree
-    $ pipenv shell
-    (nutree) $ pipenv install --dev
-    (nutree) $
+    $ uv sync
 
-The development requirements already contain the nutree source folder, so
-``pipenv install -e .`` is not required.
+``uv sync`` also installs nutree itself in editable mode, so
+``pip install -e .`` is not required.
 
-The test suite should run ::
+Some tests and the documentation require the `Graphviz <https://graphviz.org/>`_
+``dot`` binary on your ``PATH`` (e.g. ``brew install graphviz`` or
+``apt-get install graphviz``).
 
-    $ tox
-
-Build Sphinx documentation to target: `<nutree>/docs/sphinx-build/index.html`) ::
+Build Sphinx documentation (target: ``<nutree>/docs/sphinx-build/index.html``)::
 
     $ tox -e docs
+
+.. note::
+
+    AI coding agents: see `AGENTS.md <https://github.com/mar10/nutree/blob/main/AGENTS.md>`_
+    in the repository root for a condensed version of this guide.
 
 
 Run Tests
 =========
 
-Run all tests with coverage report. Results are written to <nutree>/htmlcov/index.html::
+Run tests in the project environment::
+
+    $ uv run pytest
+    $ uv run pytest tests/test_core.py -k test_name
+
+Run the full matrix (lint, type check, all Python versions, and a combined
+coverage report that must stay at 95% or above)::
 
     $ tox
 
@@ -67,51 +71,62 @@ Run selective tests::
     $ tox -e py312
     $ tox -e py312 -- -k test_core
 
+An HTML coverage report is written to ``<nutree>/build/coverage/index.html``
+by ``tox -e coverage``.
+
 
 Run Benchmarks
 ==============
 
 Benchmarks are unit tests that execute small variants of code and measure the
 elapsed time.
-See `here <https://github.com/mar10/nutree/blob/main/tests/test_bench.py>`_ 
+See `here <https://github.com/mar10/nutree/blob/main/tests/test_bench.py>`_
 for some examples.
 
-Since this takes some time, benchmarks are not run with the default test suite, 
-but has to be enabled like so::
+Since this takes some time, benchmarks are not run with the default test suite,
+but have to be enabled with the ``--benchmarks`` option::
 
-    $ tox -e benchmarks
+    $ uv run pytest -k test_bench --benchmarks
 
 
 Code
 ====
 
-The tests also check for `eslint <https://eslint.org>`_,
-`flake8 <http://flake8.pycqa.org/>`_,
-`black <https://black.readthedocs.io/>`_,
-and `isort <https://github.com/timothycrosley/isort>`_ standards.
+Code is linted and formatted with `ruff <https://docs.astral.sh/ruff/>`_
+and type checked with `ty <https://docs.astral.sh/ty/>`_::
 
-Format code using the editor's formatting options or like so::
+    $ tox -e lint      # ruff check + ruff format --check
+    $ tox -e format    # apply fixes and reformat
+    $ tox -e ty        # type check
 
-    $ tox -e format
+Or call the tools directly::
 
+    $ uv run ruff check nutree tests docs/jupyter
+    $ uv run ruff format nutree tests docs/jupyter
+    $ uv run ty check
+
+Optionally enable the pre-commit hooks: ``uv run pre-commit install``.
 
 .. note::
 
-    	Follow the Style Guide, basically
-        `PEP 8 <https://www.python.org/dev/peps/pep-0008/>`_.
+    Follow the Style Guide, basically
+    `PEP 8 <https://www.python.org/dev/peps/pep-0008/>`_,
+    and add type annotations to all new code.
 
-        Failing tests or not follwing PEP 8 will break builds on
-        `GitHub <https://github.com/mar10/fabulist/actions/workflows/tests.yml>`_,
-        so run ``$ tox`` and ``$ tox -e format`` frequently and before
-        you commit!
+    Failing tests or lint errors will break builds on
+    `GitHub <https://github.com/mar10/nutree/actions/workflows/tests.yml>`_,
+    so run ``$ tox`` and ``$ tox -e format`` frequently and before
+    you commit!
 
 
 Create a Pull Request
 =====================
 
-.. todo::
-
-    	TODO
+1. Branch off ``main`` and keep the change focused.
+2. Add or update tests and docs (``docs/sphinx/ug_*.rst``), and add an entry
+   to the unreleased section of ``CHANGELOG.md`` for user-visible changes.
+3. Make sure ``tox -e lint,ty`` and ``uv run pytest`` pass, then open the PR
+   against ``main``.
 
 
 Release Process
