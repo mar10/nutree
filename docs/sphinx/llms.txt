@@ -1,0 +1,56 @@
+# nutree
+
+> nutree is a pure-Python library (Python >= 3.10) to organize and query arbitrary Python objects as a tree — with clones (the same object at multiple positions), diffing, (de)serialization to compact JSON, and export to DOT/Graphviz, Mermaid, and RDF. Install with `pip install nutree` (`nutree[graph]` for DOT/RDF export, `nutree[random]` or `nutree[all]` for random tree generation).
+
+Key facts:
+
+- `Tree` is a container of `Node` objects; each node wraps a `data` object (a string or any object). Nodes are looked up by `data_id` (default `hash(data)`; customize with `Tree(calc_data_id=...)`).
+- Every tree has an invisible system root; `tree.add(x)` creates a top-level node, `node.add(x)` a child. Both return the new node.
+- `tree[x]` finds a node by data, data_id, or `Node`; raises `KeyError`, or `AmbiguousMatchError` if `x` occurs more than once (a "clone"). `x in tree` uses the same lookup.
+- `len(tree)` counts all nodes; `len(node)` counts direct children; nodes are always truthy. `for node in tree` iterates depth-first (pre-order); use `tree.iterator(IterMethod.LEVEL_ORDER)` etc. for other orders.
+- Search: `tree.find_first(data=..., match=...)`, `tree.find_all(...)`. `match` can be a regex string (matched with `re.fullmatch` against `node.name`), a `(pattern, flags)` tuple, or a predicate callback `(node) -> bool`. `Tree.find()` is deprecated.
+- Traversal: `tree.visit(callback)`; the callback may raise or return `SkipBranch`, `SelectBranch`, or `StopTraversal`.
+- Mutation: `node.move_to()`, `node.copy_to()`, `node.remove()`, `tree.filter()`/`tree.filtered()`, `tree.copy()`, `tree.deepcopy()`, `tree.sort()`/`tree.sorted()`.
+- Output: `tree.print()` / `tree.format(repr=..., style=...)`, `tree.save(path, compression=...)` / `Tree.load(path)`, `tree.to_dict_list()` / `Tree.from_dict()`, `tree.to_dotfile()`, `tree.to_mermaid_flowchart()`, `tree.to_rdf_graph()`, `tree.diff(other)`.
+- `TypedTree` / `TypedNode` add a `kind` to each edge: `node.add(x, kind="member")`.
+- nutree's own exceptions (`StructureError`, `DuplicateNodeIdError`, `UniqueConstraintError`, `CycleDetectedError`, `AmbiguousMatchError`) derive from `TreeError`; missing or wrongly typed arguments raise `TypeError`.
+
+```py
+from nutree import Tree
+
+tree = Tree("Store")
+records = tree.add("Records")
+records.add("Let It Be")
+records.add("Get Yer Ya-Ya's Out!")
+tree.add("Books").add("The Little Prince")
+
+tree.print()
+node = tree.find_first(match=".*Prince.*")
+assert node is not None and node.parent is not None
+assert node.parent.name == "Books"
+```
+
+## Docs
+
+- [Take the Tour](https://nutree.readthedocs.io/en/latest/take_the_tour.html): Hands-on walkthrough of the main features
+- [Basics](https://nutree.readthedocs.io/en/latest/ug_basics.html): Creating trees and adding nodes
+- [Search and Navigate](https://nutree.readthedocs.io/en/latest/ug_search_and_navigate.html): Lookup, matching, traversal methods, iteration callbacks
+- [Pretty Print](https://nutree.readthedocs.io/en/latest/ug_pretty_print.html): `format()` / `print()` styles and repr options
+- [Mutation](https://nutree.readthedocs.io/en/latest/ug_mutation.html): Add, move, copy, remove, filter, sort
+- [Clones](https://nutree.readthedocs.io/en/latest/ug_clones.html): The same data object at multiple positions
+- [Objects](https://nutree.readthedocs.io/en/latest/ug_objects.html): Wrapping arbitrary objects, `data_id`, attribute forwarding
+- [Serialize](https://nutree.readthedocs.io/en/latest/ug_serialize.html): Save/load compact (compressed) JSON, custom mappers
+- [Diff and Merge](https://nutree.readthedocs.io/en/latest/ug_diff.html): Compare two trees
+- [Graphs](https://nutree.readthedocs.io/en/latest/ug_graphs.html): DOT, Mermaid, RDF export and `TypedTree`
+- [Randomize](https://nutree.readthedocs.io/en/latest/ug_randomize.html): Generate random trees
+- [Advanced](https://nutree.readthedocs.io/en/latest/ug_advanced.html): Metadata, performance, and other topics
+
+## API
+
+- [API Reference](https://nutree.readthedocs.io/en/latest/rg_modules.html): All public classes and methods
+
+## Optional
+
+- [Benchmarks](https://nutree.readthedocs.io/en/latest/ug_benchmarks.html)
+- [Changelog](https://github.com/mar10/nutree/blob/main/CHANGELOG.md)
+- [Source code](https://github.com/mar10/nutree)
